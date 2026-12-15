@@ -1,0 +1,14 @@
+path,class,confidence,reason,size,last_commit,commits,named_by
+.claude/settings.json,supporting,medium,lives in a supporting folder,3,2026-07-16,2,0
+.gitattributes,final,high,"entry point, manifest or root config",751,2026-07-13,1,0
+.github/copilot-instructions.md,supporting,medium,lives in a supporting folder,5437,2025-08-15,1,0
+.gitignore,final,high,"entry point, manifest or root config",179,2026-05-18,3,0
+CLAUDE.md,final,high,"entry point, manifest or root config",4266,2026-09-06,3,0
+README.md,final,high,"entry point, manifest or root config",828,2026-05-18,2,2
+TODO.txt,supporting,low,content nothing names; could be a finished deliverable or a leftover (guess),302,2026-05-18,1,0
+notification_config.json,final,medium,named by 1 other file(s),288,2025-08-15,1,1
+notifications.py,final,medium,named by 4 other file(s),8089,2025-08-15,2,4
+power_status.py,final,medium,named by 3 other file(s),16357,2025-08-20,9,3
+requirements.txt,final,high,"entry point, manifest or root config",100,2025-08-16,3,2
+service.py,final,medium,named by 3 other file(s),15218,2026-05-18,1,3
+system_tray.py,final,medium,named by 2 other file(s),8546,2025-08-16,1,2
