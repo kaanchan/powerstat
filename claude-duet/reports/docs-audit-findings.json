@@ -1,0 +1,33 @@
+{
+ "repo": "kaanchan__powerstat",
+ "tracked_files": 13,
+ "opdocs": [
+  {
+   "file": ".github/copilot-instructions.md",
+   "lines": 104,
+   "last_commit": "2025-08-15"
+  },
+  {
+   "file": "CLAUDE.md",
+   "lines": 74,
+   "last_commit": "2026-09-06"
+  },
+  {
+   "file": "README.md",
+   "lines": 38,
+   "last_commit": "2026-05-18"
+  }
+ ],
+ "opdoc_count": 3,
+ "code_files": 6,
+ "env_in_code": 0,
+ "has_config": true,
+ "tests": 0,
+ "test_timing": false,
+ "last_commit": "2026-09-06",
+ "default_branch": "master",
+ "hardcoded_total": 0,
+ "findings": [],
+ "ignored_local_refs": 0,
+ "seconds": 0.0
+}
