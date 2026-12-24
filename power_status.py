@@ -4,6 +4,7 @@ import time
 import psutil
 import argparse
 import os
+import queue
 import pyttsx3
 from datetime import datetime
 try:
@@ -44,6 +45,7 @@ class PowerMonitor:
         self.console_output = console_output
         self.system_tray = system_tray
         self.voice_ready = False
+        self.speech_queue = queue.Queue()  # texts for the one thread that speaks
         self.start_time = time.time()
         self.current_state_start_time = self.start_time
         self.last_status = None
@@ -52,28 +54,44 @@ class PowerMonitor:
         
     def initialize(self):
         """Initialize the power monitor"""
-        # Initialize voice if enabled
-        if self.voice_enabled:
-            self.voice_ready = initialize_voice_engine()
-            if not self.voice_ready and self.console_output:
-                print("Warning: Voice engine not available. Continuing with console output only.")
-        
-        # Get initial power status
+        # Get initial power status first so monitoring can start without waiting on voice
         self.last_status = get_power_status()
         if self.last_status:
             if self.console_output:
                 print(f"Current power state: {self.last_status}")
-            if self.voice_ready:
-                announce(f"Power monitoring started. Current state: {self.last_status}", self.voice_ready)
             # Send startup notification
             if self.notification_manager:
-                send_service_notification(self.notification_manager, 'service_start', 
+                send_service_notification(self.notification_manager, 'service_start',
                                         f"PowerStatus monitoring started. Current state: {self.last_status}")
         else:
             if self.console_output:
                 print("No battery information available.")
             return False
+
+        # Initialize voice in the background so it doesn't block monitoring startup
+        if self.voice_enabled:
+            threading.Thread(target=self._initialize_voice_engine, daemon=True).start()
+
         return True
+
+    def _initialize_voice_engine(self):
+        """Background target: initialize voice engine without blocking startup, then speak queued texts"""
+        if initialize_voice_engine():
+            # Queue the startup message before voice_ready, so nothing can be spoken ahead of it
+            self.speech_queue.put(f"Power monitoring started. Current state: {self.last_status}")
+            self.voice_ready = True
+            self._speak_queued()
+        elif self.console_output:
+            print("Warning: Voice engine not available. Continuing with console output only.")
+
+    def _speak_queued(self):
+        """Speak queued texts one at a time. pyttsx3 raises if two threads speak at once, so only this thread speaks."""
+        while True:
+            text = self.speech_queue.get()
+            try:
+                announce(text)
+            except Exception as e:
+                print(f"\nSpeech failed: {e}")
         
     def get_power_status(self):
         """Get current power status - wrapper for external access"""
@@ -111,7 +129,7 @@ class PowerMonitor:
                     print(f"\nPower state changed: {status} @ {timestamp}")
                 
                 if self.voice_ready:
-                    announce(f"Power state changed: {status}", self.voice_ready)
+                    self.speech_queue.put(f"Power state changed: {status}")
                 # Send notification for power state change
                 if self.notification_manager:
                     send_power_change_notification(self.notification_manager, status)
@@ -125,7 +143,7 @@ class PowerMonitor:
             if self.control_state.get('say_current', False):
                 self.control_state['say_current'] = False
                 if status and self.voice_ready:
-                    announce(f"Current power state: {status}", self.voice_ready)
+                    self.speech_queue.put(f"Current power state: {status}")
             
             # Handle repeat mode announcement
             if self.control_state.get('announce_on_repeat_enable', False):
@@ -133,7 +151,7 @@ class PowerMonitor:
                 repeat_modes = ['disabled', 'all power states', 'AC only', 'battery only']
                 repeat_mode_text = repeat_modes[self.control_state.get('repeat', 0)]
                 if self.voice_ready:
-                    announce(f"Repeat mode {repeat_mode_text}", self.voice_ready)
+                    self.speech_queue.put(f"Repeat mode {repeat_mode_text}")
                     if self.control_state.get('repeat', 0) > 0:
                         self.last_repeat_time = current_time  # Reset repeat timer
             
@@ -151,7 +169,7 @@ class PowerMonitor:
                 if should_repeat:
                     repeat_interval = self.control_state.get('repeat_interval', 5)
                     if (current_time - self.last_repeat_time) >= repeat_interval:
-                        announce(f"Current power state: {status}", self.voice_ready)
+                        self.speech_queue.put(f"Current power state: {status}")
                         self.last_repeat_time = current_time
             
             # Check if tray requested exit
